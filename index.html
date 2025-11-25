@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trình Tạo Mã QR Đơn Giản</title>
+    <!-- Tải thư viện Tailwind CSS để tạo giao diện nhanh và đẹp -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Cấu hình Tailwind cho màu xanh lá cây tùy chỉnh -->
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              "primary-green": "#10b981", // Màu xanh lá cây emerald tươi sáng
+              "secondary-green": "#059669", // Màu xanh đậm hơn cho hover
+            },
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      /* Tùy chỉnh nhỏ để đảm bảo mã QR ở giữa */
+      #qrcode {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 250px; /* Đảm bảo có không gian hiển thị */
+        padding: 1rem;
+      }
+      /* Hiệu ứng focus trực quan */
+      input:focus,
+      button:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.4); /* Primary-green với độ trong suốt */
+      }
+    </style>
+  </head>
+  <body
+    class="bg-gray-50 flex items-center justify-center min-h-screen p-4 font-sans"
+  >
+    <div
+      class="w-full max-w-lg bg-white p-8 rounded-xl shadow-2xl border-t-4 border-primary-green"
+    >
+      <h1 class="text-3xl font-extrabold text-gray-800 mb-6 text-center">
+        Tạo Mã QR Từ Đường Link
+      </h1>
+      <p class="text-gray-500 mb-8 text-center">
+        Nhập bất kỳ đường link (URL) nào vào ô bên dưới để tạo Mã QR.
+      </p>
+
+      <!-- Phần nhập liệu -->
+      <div class="space-y-4 mb-8">
+        <label for="linkInput" class="block text-sm font-medium text-gray-700"
+          >Đường Link (URL)</label
+        >
+        <input
+          type="url"
+          id="linkInput"
+          placeholder="Ví dụ: https://www.google.com"
+          value=""
+          class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-green transition duration-150 ease-in-out"
+        />
+        <button
+          id="generateBtn"
+          class="w-full py-3 px-4 bg-primary-green text-white font-semibold rounded-lg shadow-md hover:bg-secondary-green transition duration-300 ease-in-out transform hover:scale-[1.01] active:scale-95"
+        >
+          Tạo Mã QR
+        </button>
+      </div>
+
+      <!-- Phần hiển thị và thông báo -->
+      <div class="text-center">
+        <div id="messageBox" class="text-sm text-red-500 mb-4 hidden"></div>
+
+        <h2 class="text-xl font-bold text-gray-700 mb-4">Mã QR của bạn</h2>
+
+        <!-- Vùng hiển thị Mã QR -->
+        <div
+          id="qrcode"
+          class="border border-dashed border-gray-300 rounded-lg bg-gray-50 mx-auto"
+        >
+          <p id="placeholderText" class="text-gray-400 text-sm">
+            Nhập đường link và nhấn "Tạo Mã QR".
+          </p>
+        </div>
+
+        <!-- Nút tải xuống (sẽ hiển thị sau khi mã được tạo) -->
+        <a
+          id="downloadLink"
+          href="#"
+          download="qrcode.png"
+          class="inline-flex items-center mt-6 py-2 px-4 bg-gray-200 text-gray-700 font-medium rounded-lg shadow-sm hover:bg-gray-300 transition duration-150 ease-in-out hidden"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-5 w-5 mr-2"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+          >
+            <path
+              fill-rule="evenodd"
+              d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L10 11.586l2.293-2.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z"
+              clip-rule="evenodd"
+            />
+            <path
+              fill-rule="evenodd"
+              d="M10 1a1 1 0 011 1v11a1 1 0 11-2 0V2a1 1 0 011-1z"
+              clip-rule="evenodd"
+            />
+          </svg>
+          Tải Xuống Mã QR (PNG)
+        </a>
+      </div>
+    </div>
+
+    <!-- Tải thư viện qrcode.js để tạo Mã QR (Phải tải sau khi DOM đã sẵn sàng) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+      // Khai báo các biến DOM
+      const linkInput = document.getElementById("linkInput");
+      const generateBtn = document.getElementById("generateBtn");
+      const qrcodeContainer = document.getElementById("qrcode");
+      const placeholderText = document.getElementById("placeholderText");
+      const messageBox = document.getElementById("messageBox");
+      const downloadLink = document.getElementById("downloadLink");
+
+      let qrCodeInstance = null; // Biến để lưu trữ đối tượng QRCode
+
+      /**
+       * Hàm hiển thị thông báo lỗi
+       * @param {string} message - Nội dung thông báo
+       */
+      function displayMessage(message) {
+        messageBox.textContent = message;
+        messageBox.classList.remove("hidden");
+        setTimeout(() => {
+          messageBox.classList.add("hidden");
+        }, 3000); // Ẩn sau 3 giây
+      }
+
+      /**
+       * Hàm tạo và hiển thị Mã QR
+       */
+      function generateQRCode() {
+        const url = linkInput.value.trim();
+
+        // 1. Kiểm tra URL
+        if (!url) {
+          displayMessage("Vui lòng nhập một đường link hợp lệ.");
+          return;
+        }
+
+        // 2. Xóa Mã QR cũ nếu có
+        if (qrCodeInstance) {
+          // Xóa nội dung của container (qrcode.js sẽ thêm canvas hoặc div)
+          qrcodeContainer.innerHTML = "";
+          qrCodeInstance = null;
+        }
+
+        // Ẩn placeholder và nút tải xuống cũ
+        placeholderText.classList.add("hidden");
+        downloadLink.classList.add("hidden");
+
+        try {
+          // 3. Tạo Mã QR mới
+          qrCodeInstance = new QRCode(qrcodeContainer, {
+            text: url,
+            width: 256, // Kích thước mã QR
+            height: 256,
+            colorDark: "#000000",
+            colorLight: "#ffffff",
+            // Đã thay đổi từ H (High) sang M (Medium) để tăng dung lượng chứa dữ liệu
+            correctLevel: QRCode.CorrectLevel.M, // Mức sửa lỗi trung bình (tăng dung lượng cho URL dài hơn)
+          });
+
+          // 4. Cập nhật nút tải xuống sau một khoảng thời gian ngắn
+          // Cần delay một chút để qrcode.js kịp thời tạo ra Canvas/SVG
+          setTimeout(() => {
+            const canvas = qrcodeContainer.querySelector("canvas");
+
+            if (canvas) {
+              // Chuyển canvas thành URL dữ liệu base64 PNG
+              const dataURL = canvas.toDataURL("image/png");
+              downloadLink.href = dataURL;
+              downloadLink.classList.remove("hidden");
+            } else {
+              // Nếu qrcode.js dùng div (ví dụ: IE/old browser), thông báo không tải được
+              displayMessage(
+                "Không thể tạo liên kết tải xuống. Vui lòng chụp màn hình."
+              );
+            }
+          }, 100);
+        } catch (error) {
+          console.error("Lỗi khi tạo Mã QR:", error);
+
+          // Kiểm tra lỗi tràn bộ nhớ và hiển thị thông báo cụ thể
+          if (error.message && error.message.includes("code length overflow")) {
+            displayMessage(
+              "Đường link quá dài! Mã QR không thể chứa hết dữ liệu này. Vui lòng thử một đường link ngắn hơn."
+            );
+          } else {
+            displayMessage("Đã xảy ra lỗi khi tạo Mã QR.");
+          }
+        }
+      }
+
+      // Lắng nghe sự kiện click trên nút "Tạo Mã QR"
+      generateBtn.addEventListener("click", generateQRCode);
+
+      // Lắng nghe sự kiện nhấn phím Enter trên ô input
+      linkInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") {
+          generateQRCode();
+        }
+      });
+    </script>
+  </body>
+</html>
